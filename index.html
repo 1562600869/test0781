@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>油画调色板模拟器</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Ma+Shan+Zheng&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Noto Serif SC', serif;
+    background: linear-gradient(135deg, #3E2723 0%, #5D4037 50%, #4E342E 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #EFEBE9;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 3rem;
+    text-align: center;
+    color: #D7CCC8;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    margin-bottom: 30px;
+    letter-spacing: 8px;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+
+  .panel {
+    background: linear-gradient(145deg, rgba(93, 64, 55, 0.9), rgba(62, 39, 35, 0.95));
+    border: 2px solid #B8860B;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 
+      0 8px 32px rgba(0,0,0,0.4),
+      inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+
+  .panel-title {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 1.5rem;
+    color: #FFD700;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(184, 134, 11, 0.5);
+  }
+
+  .canvas-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: 
+      repeating-linear-gradient(
+        45deg,
+        rgba(139, 90, 43, 0.1),
+        rgba(139, 90, 43, 0.1) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  #mixCanvas {
+    border-radius: 50%;
+    box-shadow: 
+      0 0 30px rgba(0,0,0,0.5),
+      inset 0 0 20px rgba(255,255,255,0.1);
+  }
+
+  .colors-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+  }
+
+  .color-btn {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .color-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+  }
+
+  .color-btn.selected {
+    border-color: #FFD700;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.7);
+    transform: scale(1.1);
+  }
+
+  .color-btn.selected::after {
+    content: '✓';
+    position: absolute;
+    color: #FFD700;
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-shadow: 0 0 5px rgba(0,0,0,0.5);
+  }
+
+  .color-name {
+    position: absolute;
+    bottom: -22px;
+    font-size: 0.75rem;
+    color: #BCAAA4;
+    white-space: nowrap;
+  }
+
+  .sliders-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .slider-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 8px;
+  }
+
+  .color-preview {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+    flex-shrink: 0;
+  }
+
+  .slider-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .slider-label {
+    font-size: 0.85rem;
+    color: #D7CCC8;
+    margin-bottom: 5px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.3);
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFD700, #B8860B);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    transition: transform 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+
+  .ratio-value {
+    width: 45px;
+    text-align: center;
+    font-weight: bold;
+    color: #FFD700;
+    font-size: 1rem;
+  }
+
+  .remove-btn {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(227, 0, 34, 0.6);
+    color: white;
+    cursor: pointer;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .remove-btn:hover {
+    background: #E30022;
+    transform: scale(1.1);
+  }
+
+  .result-section {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+  }
+
+  .result-color {
+    width: 150px;
+    height: 150px;
+    border-radius: 15px;
+    border: 3px solid #B8860B;
+    box-shadow: 
+      0 8px 25px rgba(0,0,0,0.4),
+      inset 0 0 30px rgba(255,255,255,0.1);
+    flex-shrink: 0;
+  }
+
+  .result-info {
+    flex: 1;
+  }
+
+  .color-values {
+    display: grid;
+    gap: 10px;
+  }
+
+  .value-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 15px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+  }
+
+  .value-label {
+    color: #BCAAA4;
+  }
+
+  .value-data {
+    color: #FFD700;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .value-data:hover {
+    color: #FFEB3B;
+  }
+
+  .complementary-section {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 15px;
+    padding: 12px;
+    background: rgba(255, 215, 0, 0.1);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+  }
+
+  .complementary-color {
+    width: 45px;
+    height: 45px;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+
+  .complementary-info {
+    font-size: 0.85rem;
+  }
+
+  .complementary-label {
+    color: #FFD700;
+    font-weight: bold;
+    margin-bottom: 3px;
+  }
+
+  .complementary-value {
+    color: #BCAAA4;
+    font-family: 'Courier New', monospace;
+  }
+
+  .action-btn {
+    width: 100%;
+    padding: 15px;
+    margin-top: 20px;
+    border: 2px solid #B8860B;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #B8860B, #8B6914);
+    color: white;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 2px;
+  }
+
+  .action-btn:hover {
+    background: linear-gradient(135deg, #DAA520, #B8860B);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(184, 134, 11, 0.4);
+  }
+
+  .action-btn:active {
+    transform: translateY(0);
+  }
+
+  .history-section {
+    margin-top: 20px;
+  }
+
+  .history-list {
+    display: flex;
+    gap: 15px;
+    overflow-x: auto;
+    padding: 10px 0;
+    scrollbar-width: thin;
+    scrollbar-color: #B8860B transparent;
+  }
+
+  .history-list::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .history-list::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.2);
+    border-radius: 4px;
+  }
+
+  .history-list::-webkit-scrollbar-thumb {
+    background: #B8860B;
+    border-radius: 4px;
+  }
+
+  .history-item {
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .history-item:hover {
+    transform: translateY(-5px);
+  }
+
+  .history-color {
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    border: 2px solid rgba(184, 134, 11, 0.5);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+
+  .history-time {
+    font-size: 0.7rem;
+    color: #BCAAA4;
+    text-align: center;
+    margin-top: 5px;
+  }
+
+  .empty-history {
+    color: #8D6E63;
+    text-align: center;
+    padding: 20px;
+    font-style: italic;
+  }
+
+  .max-selection-warning {
+    color: #FFAB91;
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 10px;
+    background: rgba(255, 87, 34, 0.2);
+    border-radius: 6px;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .max-selection-warning.show {
+    display: block;
+  }
+
+  @media (max-width: 768px) {
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 4px;
+    }
+
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .result-section {
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .colors-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(0,0,0,0.8);
+    color: #FFD700;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 1000;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎨 油画调色板</h1>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">调色区域</div>
+      <div class="canvas-wrapper">
+        <canvas id="mixCanvas" width="300" height="300"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">混合结果</div>
+      <div class="result-section">
+        <div class="result-color" id="resultColor"></div>
+        <div class="result-info">
+          <div class="color-values">
+            <div class="value-row">
+              <span class="value-label">HEX</span>
+              <span class="value-data" id="hexValue">#808080</span>
+            </div>
+            <div class="value-row">
+              <span class="value-label">RGB</span>
+              <span class="value-data" id="rgbValue">rgb(128, 128, 128)</span>
+            </div>
+          </div>
+          <div class="complementary-section">
+            <div class="complementary-color" id="compColor"></div>
+            <div class="complementary-info">
+              <div class="complementary-label">互补色</div>
+              <div class="complementary-value" id="compValue">#808080</div>
+            </div>
+          </div>
+          <button class="action-btn" id="saveBtn">💾 保存到历史记录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">颜料选择 (最多5种)</div>
+      <div class="colors-grid" id="colorsGrid"></div>
+      <div class="max-selection-warning" id="maxWarning">⚠️ 最多只能选择5种颜色</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">比例调节</div>
+      <div class="sliders-container" id="slidersContainer">
+        <div style="color: #8D6E63; text-align: center; padding: 30px; font-style: italic;">
+          请从左侧选择颜料开始调色...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel history-section">
+    <div class="panel-title">历史记录 (最近10条)</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const PAINT_COLORS = [
+    { name: '钛白', hex: '#FAFAFA', rgb: [250, 250, 250] },
+    { name: '柠檬黄', hex: '#FFF44F', rgb: [255, 244, 79] },
+    { name: '镉黄', hex: '#FFCD00', rgb: [255, 205, 0] },
+    { name: '朱红', hex: '#FF4500', rgb: [255, 69, 0] },
+    { name: '镉红', hex: '#E30022', rgb: [227, 0, 34] },
+    { name: '深红', hex: '#C21E56', rgb: [194, 30, 86] },
+    { name: '群青', hex: '#2E5984', rgb: [46, 89, 132] },
+    { name: '钴蓝', hex: '#0047AB', rgb: [0, 71, 171] },
+    { name: '翠绿', hex: '#046307', rgb: [4, 99, 7] },
+    { name: '生赭', hex: '#8A4B08', rgb: [138, 75, 8] },
+    { name: '熟褐', hex: '#5C4033', rgb: [92, 64, 51] },
+    { name: '象牙黑', hex: '#2C2C2C', rgb: [44, 44, 44] }
+  ];
+
+  const MAX_SELECTED = 5;
+  const MAX_HISTORY = 10;
+  const STORAGE_KEY = 'oil_palette_history';
+
+  let selectedColors = [];
+  let historyItems = [];
+
+  const canvas = document.getElementById('mixCanvas');
+  const ctx = canvas.getContext('2d');
+  const colorsGrid = document.getElementById('colorsGrid');
+  const slidersContainer = document.getElementById('slidersContainer');
+  const resultColor = document.getElementById('resultColor');
+  const hexValue = document.getElementById('hexValue');
+  const rgbValue = document.getElementById('rgbValue');
+  const compColor = document.getElementById('compColor');
+  const compValue = document.getElementById('compValue');
+  const saveBtn = document.getElementById('saveBtn');
+  const historyList = document.getElementById('historyList');
+  const maxWarning = document.getElementById('maxWarning');
+  const toast = document.getElementById('toast');
+
+  function init() {
+    renderColorButtons();
+    loadHistory();
+    renderHistory();
+    updateMixResult();
+    setupEventListeners();
+  }
+
+  function renderColorButtons() {
+    colorsGrid.innerHTML = '';
+    PAINT_COLORS.forEach((color, index) => {
+      const btn = document.createElement('div');
+      btn.className = 'color-btn';
+      btn.style.background = color.hex;
+      btn.dataset.index = index;
+      
+      const isSelected = selectedColors.some(c => c.index === index);
+      if (isSelected) btn.classList.add('selected');
+      
+      btn.innerHTML = `<span class="color-name">${color.name}</span>`;
+      btn.addEventListener('click', () => toggleColorSelection(index));
+      colorsGrid.appendChild(btn);
+    });
+  }
+
+  function toggleColorSelection(index) {
+    const colorIndex = selectedColors.findIndex(c => c.index === index);
+    
+    if (colorIndex !== -1) {
+      selectedColors.splice(colorIndex, 1);
+      maxWarning.classList.remove('show');
+    } else {
+      if (selectedColors.length >= MAX_SELECTED) {
+        maxWarning.classList.add('show');
+        setTimeout(() => maxWarning.classList.remove('show'), 2000);
+        return;
+      }
+      selectedColors.push({
+        ...PAINT_COLORS[index],
+        index,
+        ratio: 50
+      });
+    }
+    
+    renderColorButtons();
+    renderSliders();
+    updateMixResult();
+  }
+
+  function renderSliders() {
+    if (selectedColors.length === 0) {
+      slidersContainer.innerHTML = `
+        <div style="color: #8D6E63; text-align: center; padding: 30px; font-style: italic;">
+          请从左侧选择颜料开始调色...
+        </div>
+      `;
+      return;
+    }
+
+    slidersContainer.innerHTML = '';
+    selectedColors.forEach((color, idx) => {
+      const sliderItem = document.createElement('div');
+      sliderItem.className = 'slider-item';
+      sliderItem.innerHTML = `
+        <div class="color-preview" style="background: ${color.hex}"></div>
+        <div class="slider-info">
+          <div class="slider-label">${color.name}</div>
+          <input type="range" min="0" max="100" value="${color.ratio}" data-idx="${idx}">
+        </div>
+        <span class="ratio-value">${color.ratio}%</span>
+        <button class="remove-btn" data-idx="${idx}">✕</button>
+      `;
+      slidersContainer.appendChild(sliderItem);
+    });
+
+    slidersContainer.querySelectorAll('input[type="range"]').forEach(slider => {
+      slider.addEventListener('input', (e) => {
+        const idx = parseInt(e.target.dataset.idx);
+        selectedColors[idx].ratio = parseInt(e.target.value);
+        e.target.parentElement.nextElementSibling.textContent = selectedColors[idx].ratio + '%';
+        updateMixResult();
+      });
+    });
+
+    slidersContainer.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = parseInt(e.target.dataset.idx);
+        selectedColors.splice(idx, 1);
+        renderColorButtons();
+        renderSliders();
+        updateMixResult();
+      });
+    });
+  }
+
+  function srgbToLinear(value) {
+    return Math.pow(value / 255, 2.2);
+  }
+
+  function linearToSrgb(value) {
+    return Math.round(Math.pow(Math.max(0, Math.min(1, value)), 1 / 2.2) * 255);
+  }
+
+  function calculateMixedColor() {
+    if (selectedColors.length === 0) {
+      return { rgb: [128, 128, 128], hex: '#808080', isValid: false, message: '请至少选择一种颜色' };
+    }
+
+    const totalRatio = selectedColors.reduce((sum, c) => sum + c.ratio, 0);
+    
+    if (totalRatio === 0) {
+      return { rgb: [128, 128, 128], hex: '#808080', isValid: false, message: '请至少选择一种颜色' };
+    }
+
+    let rLinear = 0, gLinear = 0, bLinear = 0;
+    selectedColors.forEach(color => {
+      const weight = color.ratio / totalRatio;
+      rLinear += srgbToLinear(color.rgb[0]) * weight;
+      gLinear += srgbToLinear(color.rgb[1]) * weight;
+      bLinear += srgbToLinear(color.rgb[2]) * weight;
+    });
+
+    const r = linearToSrgb(rLinear);
+    const g = linearToSrgb(gLinear);
+    const b = linearToSrgb(bLinear);
+
+    return {
+      rgb: [r, g, b],
+      hex: rgbToHex(r, g, b),
+      isValid: true
+    };
+  }
+
+  function getComplementaryColor(r, g, b) {
+    const cr = 255 - r;
+    const cg = 255 - g;
+    const cb = 255 - b;
+    return {
+      rgb: [cr, cg, cb],
+      hex: rgbToHex(cr, cg, cb)
+    };
+  }
+
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map(x => {
+      const hex = x.toString(16);
+      return hex.length === 1 ? '0' + hex : hex;
+    }).join('').toUpperCase();
+  }
+
+  function updateMixResult() {
+    const mixed = calculateMixedColor();
+    const complementary = getComplementaryColor(...mixed.rgb);
+
+    resultColor.style.background = mixed.hex;
+    
+    if (!mixed.isValid) {
+      hexValue.textContent = mixed.message;
+      rgbValue.textContent = mixed.message;
+      hexValue.style.cursor = 'default';
+      rgbValue.style.cursor = 'default';
+    } else {
+      hexValue.textContent = mixed.hex;
+      rgbValue.textContent = `rgb(${mixed.rgb.join(', ')})`;
+      hexValue.style.cursor = 'pointer';
+      rgbValue.style.cursor = 'pointer';
+    }
+
+    compColor.style.background = complementary.hex;
+    compValue.textContent = complementary.hex;
+
+    drawCanvas(mixed.rgb);
+  }
+
+  function drawCanvas(mixedRgb) {
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = 140;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (selectedColors.length === 0) {
+      const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+      gradient.addColorStop(0, '#9E9E9E');
+      gradient.addColorStop(1, '#616161');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    const totalRatio = selectedColors.reduce((sum, c) => sum + c.ratio, 0);
+    
+    if (totalRatio === 0) {
+      const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+      gradient.addColorStop(0, '#9E9E9E');
+      gradient.addColorStop(1, '#616161');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    const mainGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+    mainGradient.addColorStop(0, `rgb(${mixedRgb[0]}, ${mixedRgb[1]}, ${mixedRgb[2]})`);
+    mainGradient.addColorStop(0.7, `rgb(${Math.max(0, mixedRgb[0]-30)}, ${Math.max(0, mixedRgb[1]-30)}, ${Math.max(0, mixedRgb[2]-30)})`);
+    mainGradient.addColorStop(1, `rgb(${Math.max(0, mixedRgb[0]-60)}, ${Math.max(0, mixedRgb[1]-60)}, ${Math.max(0, mixedRgb[2]-60)})`);
+    
+    ctx.fillStyle = mainGradient;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    selectedColors.forEach((color, i) => {
+      const angle = (i / selectedColors.length) * Math.PI * 2 - Math.PI / 2;
+      const dist = radius * 0.5;
+      const x = centerX + Math.cos(angle) * dist;
+      const y = centerY + Math.sin(angle) * dist;
+      const size = 25 + (color.ratio / totalRatio) * 40;
+
+      const spotGradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+      spotGradient.addColorStop(0, `rgba(${color.rgb[0]}, ${color.rgb[1]}, ${color.rgb[2]}, 0.6)`);
+      spotGradient.addColorStop(1, 'transparent');
+
+      ctx.fillStyle = spotGradient;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function saveToHistory() {
+    const mixed = calculateMixedColor();
+    
+    if (selectedColors.length === 0) {
+      showToast('请先选择颜色');
+      return;
+    }
+
+    const item = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      colors: JSON.parse(JSON.stringify(selectedColors)),
+      resultHex: mixed.hex,
+      resultRgb: [...mixed.rgb]
+    };
+
+    historyItems.push(item);
+    if (historyItems.length > MAX_HISTORY) {
+      historyItems.shift();
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(historyItems));
+    renderHistory();
+    showToast('已保存到历史记录');
+  }
+
+  function loadHistory() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        historyItems = JSON.parse(stored);
+      }
+    } catch (e) {
+      historyItems = [];
+    }
+  }
+
+  function renderHistory() {
+    if (historyItems.length === 0) {
+      historyList.innerHTML = '<div class="empty-history">暂无历史记录</div>';
+      return;
+    }
+
+    historyList.innerHTML = '';
+    [...historyItems].reverse().forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      const time = new Date(item.timestamp);
+      const timeStr = `${time.getMonth()+1}/${time.getDate()} ${time.getHours().toString().padStart(2,'0')}:${time.getMinutes().toString().padStart(2,'0')}`;
+      
+      div.innerHTML = `
+        <div class="history-color" style="background: ${item.resultHex}"></div>
+        <div class="history-time">${timeStr}</div>
+      `;
+      
+      div.addEventListener('click', () => loadHistoryItem(item));
+      historyList.appendChild(div);
+    });
+  }
+
+  function loadHistoryItem(item) {
+    selectedColors = item.colors.map(c => ({
+      ...c,
+      rgb: [...c.rgb]
+    }));
+    renderColorButtons();
+    renderSliders();
+    updateMixResult();
+    showToast('已加载历史记录');
+  }
+
+  function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('已复制: ' + text);
+    });
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  function setupEventListeners() {
+    saveBtn.addEventListener('click', saveToHistory);
+    
+    hexValue.addEventListener('click', () => {
+      const mixed = calculateMixedColor();
+      if (mixed.isValid) {
+        copyToClipboard(mixed.hex);
+      }
+    });
+    rgbValue.addEventListener('click', () => {
+      const mixed = calculateMixedColor();
+      if (mixed.isValid) {
+        copyToClipboard(`rgb(${mixed.rgb.join(', ')})`);
+      }
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>
